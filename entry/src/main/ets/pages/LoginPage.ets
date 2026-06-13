@@ -16,6 +16,7 @@ export struct LoginPage {
   @Local password: string = '';
   @Local remember: boolean = true;
   @Local loading: boolean = false;
+  @Local shown: boolean = false;
 
   aboutToAppear(): void {
     const cred = CredentialService.load();
@@ -130,6 +131,12 @@ export struct LoginPage {
       .borderRadius(24)
       .backgroundColor($r('app.color.card'))
       .shadow({ radius: 24, color: '#14000000', offsetY: 8 })
+      .opacity(this.shown ? 1 : 0)
+      .scale({ x: this.shown ? 1 : 0.96, y: this.shown ? 1 : 0.96 })
+      .translate({ y: this.shown ? 0 : 12 })
+      .onAppear(() => {
+        animateTo({ duration: 420, curve: Curve.EaseOut }, () => { this.shown = true; });
+      })
       }
       .width('100%').layoutWeight(1)
       .padding({ left: 24, right: 24 })

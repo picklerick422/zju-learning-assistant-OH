@@ -13,6 +13,7 @@ import { promptAction } from '@kit.ArkUI';
 export struct SettingsPage {
   @Param pathStack: NavPathStack = new NavPathStack();
   @Local state: AppState = AppState.get();
+  @Local shown: boolean = false;
 
   private ctx(): common.UIAbilityContext {
     return getContext(this) as common.UIAbilityContext;
@@ -83,6 +84,7 @@ export struct SettingsPage {
       .fontColor((this.cfg?.theme ?? 'system') === value ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
       .textAlign(TextAlign.Center).layoutWeight(1).height(30).borderRadius(8)
       .backgroundColor((this.cfg?.theme ?? 'system') === value ? $r('app.color.brand') : Color.Transparent)
+      .animation({ duration: 220, curve: Curve.EaseOut })
       .onClick(() => { this.setTheme(value); })
   }
 
@@ -221,6 +223,11 @@ export struct SettingsPage {
       .layoutWeight(1).width('100%')
       .align(Alignment.Top)
       .scrollBar(BarState.Off)
+      .opacity(this.shown ? 1 : 0)
+      .translate({ y: this.shown ? 0 : 14 })
+      .onAppear(() => {
+        animateTo({ duration: 360, curve: Curve.EaseOut }, () => { this.shown = true; });
+      })
     }
     .width('100%').height('100%')
     .backgroundColor($r('app.color.bg'))

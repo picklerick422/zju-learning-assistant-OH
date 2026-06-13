@@ -19,6 +19,9 @@ export struct HomePage {
   @Local checked: boolean[] = [];
   @Local loadingUploads: boolean = false;
   @Local keyword: string = '';
+  @Local hoverCourseId: number = -1;
+  @Local hoverFileIndex: number = -1;
+  @Local shown: boolean = false;
 
   aboutToAppear(): void {
     if (this.state.courses.length === 0) {
@@ -39,6 +42,7 @@ export struct HomePage {
   }
 
   async selectCourse(course: Course): Promise<void> {
+    // 选中态由课程项的 .animation() 缓动
     this.selectedCourse = course;
     this.uploads = [];
     this.checked = [];
@@ -144,10 +148,21 @@ export struct HomePage {
               }
               .width('100%').padding(10)
               .borderRadius(12)
-              .backgroundColor(this.selectedCourse?.id === course.id ? $r('app.color.brand_soft') : $r('app.color.card'))
+              .backgroundColor(this.selectedCourse?.id === course.id
+                ? $r('app.color.brand_soft')
+                : (this.hoverCourseId === course.id ? $r('app.color.card_hover') : $r('app.color.card')))
               .border({
                 width: { left: this.selectedCourse?.id === course.id ? 3 : 0 },
                 color: $r('app.color.brand')
+              })
+              .scale({
+                x: this.hoverCourseId === course.id ? 1.015 : 1,
+                y: this.hoverCourseId === course.id ? 1.015 : 1
+              })
+              .animation({ duration: 180, curve: Curve.EaseOut })
+              .onHover((isHover: boolean) => {
+                if (isHover) { this.hoverCourseId = course.id; }
+                else if (this.hoverCourseId === course.id) { this.hoverCourseId = -1; }
               })
             }
             .onClick(() => { this.selectCourse(course); })
@@ -247,7 +262,14 @@ export struct HomePage {
               }
               .width('100%').padding(12)
               .borderRadius(12)
-              .backgroundColor($r('app.color.card'))
+              .backgroundColor(this.checked[index]
+                ? $r('app.color.brand_soft')
+                : (this.hoverFileIndex === index ? $r('app.color.card_hover') : $r('app.color.card')))
+              .animation({ duration: 160, curve: Curve.EaseOut })
+              .onHover((isHover: boolean) => {
+                if (isHover) { this.hoverFileIndex = index; }
+                else if (this.hoverFileIndex === index) { this.hoverFileIndex = -1; }
+              })
             }
             .onClick(() => {
               const next = this.checked.slice();
@@ -270,6 +292,11 @@ export struct HomePage {
     }
     .width('100%').height('100%')
     .backgroundColor($r('app.color.bg'))
+    .opacity(this.shown ? 1 : 0)
+    .translate({ y: this.shown ? 0 : 14 })
+    .onAppear(() => {
+      animateTo({ duration: 360, curve: Curve.EaseOut }, () => { this.shown = true; });
+    })
   }
 }
 

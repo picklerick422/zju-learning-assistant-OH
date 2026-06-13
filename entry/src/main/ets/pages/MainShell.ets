@@ -9,18 +9,23 @@ export struct MainShell {
   @Param pathStack: NavPathStack = new NavPathStack();
   @Local index: number = 0;
   @Local state: AppState = AppState.get();
+  @Local hoverIndex: number = -1;
+  private controller: TabsController = new TabsController();
 
   private go(i: number): void {
+    // 侧栏高亮由 navItem 的 .animation() 缓动；内容用 changeIndex 触发滑动切换动画
     this.index = i;
+    this.controller.changeIndex(i);
   }
 
   @Builder
   navItem(label: string, sub: string, i: number) {
     Row() {
-      // 选中态左侧高亮细条（蓝）
+      // 选中态左侧高亮细条（蓝）：选中时拉长，未选中收为 0
       Row()
-        .width(3).height(24).borderRadius(2)
-        .backgroundColor(this.index === i ? $r('app.color.sidebar_accent') : Color.Transparent)
+        .width(3).height(this.index === i ? 26 : 0).borderRadius(2)
+        .backgroundColor($r('app.color.sidebar_accent'))
+        .animation({ duration: 240, curve: Curve.EaseOut })
       Column({ space: 2 }) {
         Text(label)
           .fontSize(15)
@@ -36,7 +41,13 @@ export struct MainShell {
     .width('100%').height(56)
     .padding({ left: 8, right: 12 })
     .borderRadius(13)
-    .backgroundColor(this.index === i ? $r('app.color.sidebar_active') : Color.Transparent)
+    .backgroundColor(this.index === i
+      ? $r('app.color.sidebar_active')
+      : (this.hoverIndex === i ? '#14FFFFFF' : Color.Transparent))
+    .animation({ duration: 220, curve: Curve.EaseOut })
+    .onHover((isHover: boolean) => {
+      if (isHover) { this.hoverIndex = i; } else if (this.hoverIndex === i) { this.hoverIndex = -1; }
+    })
     .onClick(() => { this.go(i); })
   }
 
@@ -102,13 +113,14 @@ export struct MainShell {
   build() {
     Row() {
       this.sidebar()
-      Tabs({ index: this.index }) {
+      Tabs({ controller: this.controller }) {
         TabContent() { HomePage() }
         TabContent() { DownloadsPage() }
         TabContent() { SettingsPage({ pathStack: this.pathStack }) }
       }
       .barHeight(0)
       .scrollable(false)
+      .animationDuration(300)
       .onChange((i: number) => { this.index = i; })
       .layoutWeight(1).height('100%')
     }

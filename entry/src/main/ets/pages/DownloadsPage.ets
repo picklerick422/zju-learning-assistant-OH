@@ -12,6 +12,7 @@ export struct DownloadsPage {
   @Local state: AppState = AppState.get();
   // 0 = 进行中, 1 = 已完成
   @Local seg: number = 0;
+  @Local shown: boolean = false;
 
   private ctx(): common.UIAbilityContext {
     return getContext(this) as common.UIAbilityContext;
@@ -58,6 +59,7 @@ export struct DownloadsPage {
     .height(32).padding({ left: 14, right: 12 })
     .borderRadius(9)
     .backgroundColor(this.seg === i ? $r('app.color.brand') : Color.Transparent)
+    .animation({ duration: 220, curve: Curve.EaseOut })
     .onClick(() => { this.seg = i; })
   }
 
@@ -83,6 +85,7 @@ export struct DownloadsPage {
       .padding(4).borderRadius(12)
       .backgroundColor($r('app.color.card'))
       .border({ width: 1, color: $r('app.color.divider') })
+      .animation({ duration: 220, curve: Curve.EaseOut })
     }
     .width('100%').height(56)
     .padding({ left: 28, right: 28 + this.state.captionBtnWidth })
@@ -188,18 +191,28 @@ export struct DownloadsPage {
   build() {
     Column() {
       this.topBar()
-      if (this.shownTasks.length === 0) {
-        this.emptyView()
-      } else {
-        List({ space: 10 }) {
-          ForEach(this.shownTasks, (task: DownloadTask) => {
-            ListItem() { this.taskCard(task) }
-          }, (task: DownloadTask) => task.id)
+      Column() {
+        if (this.shownTasks.length === 0) {
+          this.emptyView()
+        } else {
+          List({ space: 10 }) {
+            ForEach(this.shownTasks, (task: DownloadTask) => {
+              ListItem() { this.taskCard(task) }
+                .transition(TransitionEffect.OPACITY.animation({ duration: 280, curve: Curve.EaseOut })
+                  .combine(TransitionEffect.translate({ y: 12 }).animation({ duration: 280, curve: Curve.EaseOut })))
+            }, (task: DownloadTask) => task.id)
+          }
+          .layoutWeight(1).width('100%')
+          .padding({ left: 28, right: 28, top: 16, bottom: 20 })
+          .scrollBar(BarState.Off)
         }
-        .layoutWeight(1).width('100%')
-        .padding({ left: 28, right: 28, top: 16, bottom: 20 })
-        .scrollBar(BarState.Off)
       }
+      .layoutWeight(1).width('100%')
+      .opacity(this.shown ? 1 : 0)
+      .translate({ y: this.shown ? 0 : 14 })
+      .onAppear(() => {
+        animateTo({ duration: 360, curve: Curve.EaseOut }, () => { this.shown = true; });
+      })
     }
     .width('100%').height('100%')
     .backgroundColor($r('app.color.bg'))
