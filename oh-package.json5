@@ -1,0 +1,10 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "zla-harmony",
+  "version": "0.1.0",
+  "description": "ZJU Learning Assistant — HarmonyOS PC port (ArkTS UI + Rust core)",
+  "main": "",
+  "author": "ported from PeiPei233/zju-learning-assistant (MIT)",
+  "license": "MIT",
+  "dependencies": {}
+}

@@ -1,0 +1,19 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#FFFFFF" },
+
+    { "name": "bg", "value": "#F2F3F5" },
+    { "name": "card", "value": "#FFFFFF" },
+    { "name": "card_hover", "value": "#F5F8FF" },
+    { "name": "brand", "value": "#2667D6" },
+    { "name": "brand_soft", "value": "#E8F0FE" },
+    { "name": "on_brand", "value": "#FFFFFF" },
+    { "name": "text_primary", "value": "#1A1B1F" },
+    { "name": "text_secondary", "value": "#80858F" },
+    { "name": "text_tertiary", "value": "#A8ADB5" },
+    { "name": "divider", "value": "#EAEBF0" },
+    { "name": "success", "value": "#16A34A" },
+    { "name": "danger", "value": "#E5484D" },
+    { "name": "warning", "value": "#D98A00" }
+  ]
+}

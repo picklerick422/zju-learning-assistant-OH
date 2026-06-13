@@ -1,0 +1,21 @@
+#!/bin/bash
+# hvigor 命令行入口（类 Unix / HarmonyOS PC）。委托到 hvigor/hvigor-wrapper.js。
+# 用法同官方：./hvigorw assembleHap --no-daemon 等。
+set -e
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+WRAPPER="$DIR/hvigor/hvigor-wrapper.js"
+
+# 优先用环境里的 node；HarmonyOS PC 上常见全局 node 路径作兜底探测。
+NODE_BIN="$(command -v node || true)"
+if [ -z "$NODE_BIN" ]; then
+  for d in /data/app/node.org/node_*/bin/node; do
+    [ -x "$d" ] && NODE_BIN="$d"
+  done
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "[hvigorw] 找不到 node，请确保 node 在 PATH 中" >&2
+  exit 1
+fi
+
+exec "$NODE_BIN" "$WRAPPER" "$@"

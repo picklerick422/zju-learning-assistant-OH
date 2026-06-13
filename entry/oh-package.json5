@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "0.1.0",
+  "description": "ZLA entry module",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+  // libzla_core.so 放在 entry/libs/arm64-v8a/，由 ArkTS `import ... from 'libzla_core.so'` 直接加载，
+  // 不需在此声明依赖。详见 entry/src/main/ets/services/NativeBridge.ets 顶部说明。
+}

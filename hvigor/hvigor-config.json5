@@ -1,0 +1,12 @@
+{
+  // hvigor 引导配置。DevEco「Sync」用全局 hvigorw.js 读本文件来解析构建依赖。
+  // ⚠️ modelVersion 必须与你的 DevEco/hvigor 匹配。你在 HarmonyOS 6.0，先用 "6.0.0"；
+  //    若 Sync 报 "unsupported modelVersion / 版本不符"，报错信息里会写支持的版本号，改成它即可
+  //    （最稳：DevEco 新建一个空 2in1 工程，照抄它的 hvigor/hvigor-config.json5 同名字段）。
+  "modelVersion": "6.0.0",
+  "dependencies": {},
+  "execution": {},
+  "logging": {},
+  "debugging": {},
+  "nodeOptions": {}
+}

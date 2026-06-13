@@ -1,0 +1,49 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "material": {
+          "storePassword": "00000020D71B7F27EBC7FC462D0E698D413212BE2B92B1DD3639E9E0248954CEAC2BFFA4F1BBA84245DD2F1337322F00",
+          "certpath": "/storage/Users/currentUser/appdata/el2/base/com.huawei.devecostudio/files/ohos/config/default_zju-learning-assistant-OH1AzmDrzVOOlACz_0XDY184xi2mfn7jO1N982UA8ftsU.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "00000020D71B7F27EBC7FC462D0E698D413212BE2B92B1DD3639E9E0248954CEAC2BFFA4F1BBA84245DD2F1337322F00",
+          "profile": "/storage/Users/currentUser/appdata/el2/base/com.huawei.devecostudio/files/ohos/config/default_zju-learning-assistant-OH1AzmDrzVOOlACz_0XDY184xi2mfn7jO1N982UA8ftsU.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/storage/Users/currentUser/appdata/el2/base/com.huawei.devecostudio/files/ohos/config/default_zju-learning-assistant-OH1AzmDrzVOOlACz_0XDY184xi2mfn7jO1N982UA8ftsU.p12"
+        },
+        "type": "HarmonyOS"
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "compatibleSdkVersion": "6.0.0(20)",
+        "runtimeOS": "HarmonyOS",
+        "signingConfig": "default"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}
