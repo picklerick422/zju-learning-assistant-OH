@@ -34,3 +34,4 @@ zju-learning-assistant.log
 .env
 keystore/
 *.keystore
+ref-images/
