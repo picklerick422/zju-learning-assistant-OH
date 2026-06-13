@@ -1,6 +1,8 @@
 import { AppState } from '../services/AppState';
 import { NativeBridge } from '../services/NativeBridge';
 import { DownloadManager } from '../services/DownloadManager';
+import { WindowService } from '../services/WindowService';
+import { EmptyState } from '../components/EmptyState';
 import { Course, Upload } from '../model/Types';
 import { promptAction } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -98,18 +100,20 @@ export struct HomePage {
   courseList() {
     Column() {
       Row() {
-        Text('课程').fontSize(17).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-        Blank()
+        Text('课程').fontSize(18).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+          .layoutWeight(1).height('100%')
+          .onTouch((e: TouchEvent) => { WindowService.startDrag(e); })
         Text(`${this.state.courses.length}`).fontSize(13).fontColor($r('app.color.text_tertiary'))
         Button() { Text('刷新').fontSize(13).fontColor($r('app.color.brand')) }
           .backgroundColor(Color.Transparent).height(32).margin({ left: 4 })
           .onClick(() => { this.loadCourses(); })
       }
-      .width('100%').padding({ left: 16, right: 12, top: 14, bottom: 8 })
+      .width('100%').height(56).padding({ left: 16, right: 12 })
+      .border({ width: { bottom: 1 }, color: $r('app.color.divider') })
 
       Search({ value: this.keyword, placeholder: '搜索课程' })
         .onChange((v: string) => { this.keyword = v; })
-        .height(38).margin({ left: 12, right: 12, bottom: 8 })
+        .height(38).margin({ left: 12, right: 12, top: 10, bottom: 8 })
         .backgroundColor($r('app.color.bg'))
 
       if (this.loadingCourses) {
@@ -121,9 +125,9 @@ export struct HomePage {
             ListItem() {
               Row({ space: 10 }) {
                 Text(course.name.slice(0, 1))
-                  .fontSize(16).fontColor($r('app.color.on_brand'))
+                  .fontSize(16).fontWeight(FontWeight.Medium).fontColor('#FFFFFF')
                   .width(38).height(38).borderRadius(10)
-                  .backgroundColor($r('app.color.brand'))
+                  .backgroundColor(courseColor(course.name))
                   .textAlign(TextAlign.Center)
                 Column({ space: 2 }) {
                   Text(course.name)
@@ -141,6 +145,10 @@ export struct HomePage {
               .width('100%').padding(10)
               .borderRadius(12)
               .backgroundColor(this.selectedCourse?.id === course.id ? $r('app.color.brand_soft') : $r('app.color.card'))
+              .border({
+                width: { left: this.selectedCourse?.id === course.id ? 3 : 0 },
+                color: $r('app.color.brand')
+              })
             }
             .onClick(() => { this.selectCourse(course); })
           }, (course: Course) => String(course.id))
@@ -160,14 +168,16 @@ export struct HomePage {
     Row() {
       Column({ space: 2 }) {
         Text(this.selectedCourse ? this.selectedCourse.name : '课件')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+          .fontSize(18).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.uploads.length > 0) {
           Text(`${this.uploads.length} 个文件 · 已选 ${this.selectedCount}`)
             .fontSize(12).fontColor($r('app.color.text_secondary'))
         }
       }
-      .alignItems(HorizontalAlign.Start).layoutWeight(1)
+      .alignItems(HorizontalAlign.Start).layoutWeight(1).height('100%')
+      .justifyContent(FlexAlign.Center)
+      .onTouch((e: TouchEvent) => { WindowService.startDrag(e); })
 
       if (this.uploads.length > 0) {
         Row({ space: 4 }) {
@@ -181,13 +191,17 @@ export struct HomePage {
           Text(this.selectedCount > 0 ? `下载 (${this.selectedCount})` : '下载选中')
             .fontSize(14).fontColor($r('app.color.on_brand'))
         }
+        .enabled(this.selectedCount > 0)
+        .opacity(this.selectedCount > 0 ? 1 : 0.5)
         .height(36).padding({ left: 16, right: 16 })
         .borderRadius(10)
         .backgroundColor($r('app.color.brand'))
         .onClick(() => { this.downloadSelected(); })
       }
     }
-    .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 12 })
+    .width('100%').height(56).padding({ left: 24, right: 24 + this.state.captionBtnWidth })
+    .backgroundColor($r('app.color.topbar_bg'))
+    .border({ width: { bottom: 1 }, color: $r('app.color.divider') })
   }
 
   @Builder
@@ -198,10 +212,11 @@ export struct HomePage {
         Column() { LoadingProgress().width(36).height(36) }
           .width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
       } else if (this.uploads.length === 0) {
-        Column({ space: 8 }) {
-          Text(this.selectedCourse ? '📭' : '👈').fontSize(40)
-          Text(this.selectedCourse ? '该课程暂无课件' : '从左侧选择一门课程')
-            .fontSize(14).fontColor($r('app.color.text_secondary'))
+        Column() {
+          EmptyState({
+            title: this.selectedCourse ? '该课程暂无课件' : '从左侧选择一门课程',
+            subtitle: this.selectedCourse ? '换一门课程看看吧' : '查看课件并批量下载'
+          })
         }
         .width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
       } else {
@@ -256,6 +271,19 @@ export struct HomePage {
     .width('100%').height('100%')
     .backgroundColor($r('app.color.bg'))
   }
+}
+
+/** 课程图标背景色：按课程名哈希到一组协调的多彩色，稳定不闪烁、深浅色下白字均可读。 */
+function courseColor(seed: string): string {
+  const palette: string[] = [
+    '#3B6FB0', '#2E8B82', '#4C8C3F', '#B5852E', '#C2693B',
+    '#B0473F', '#7B5EA8', '#A8497F', '#3A7CA5', '#5E7A2E'
+  ];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) % 1000000;
+  }
+  return palette[h % palette.length];
 }
 
 function formatSize(bytes: number): string {

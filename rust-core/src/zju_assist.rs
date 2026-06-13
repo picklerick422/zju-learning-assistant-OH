@@ -207,12 +207,16 @@ impl ZjuAssist {
             return Err(ZlaError::LoginFailed("学号或密码错误".into()));
         }
 
-        // 预热各子系统 SSO cookie
-        self.get("https://courses.zju.edu.cn/user/courses").send().await?;
-        self.get("https://tgmedia.cmc.zju.edu.cn/index.php?r=auth/login&auType=cmc&tenant_code=112&forward=https%3A%2F%2Fclassroom.zju.edu.cn%2F")
-            .send().await?;
-        self.post("https://zjuam.zju.edu.cn/cas/login?service=https://zdbk.zju.edu.cn/jwglxt/xtgl/login_ssologin.html")
-            .send().await?;
+        // 预热各子系统 SSO cookie：三者相互独立，并发执行以缩短登录耗时
+        // （每个 .send() 拥有自身克隆的请求构造器，不借用 self，可安全 try_join）
+        let warm_courses = self.get("https://courses.zju.edu.cn/user/courses").send();
+        let warm_classroom = self
+            .get("https://tgmedia.cmc.zju.edu.cn/index.php?r=auth/login&auType=cmc&tenant_code=112&forward=https%3A%2F%2Fclassroom.zju.edu.cn%2F")
+            .send();
+        let warm_zdbk = self
+            .post("https://zjuam.zju.edu.cn/cas/login?service=https://zdbk.zju.edu.cn/jwglxt/xtgl/login_ssologin.html")
+            .send();
+        tokio::try_join!(warm_courses, warm_classroom, warm_zdbk)?;
 
         self.have_login = true;
         self.username = username.to_string();

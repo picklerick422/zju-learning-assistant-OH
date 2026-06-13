@@ -3,6 +3,8 @@ import { SettingsService } from '../services/SettingsService';
 import { CredentialService } from '../services/CredentialService';
 import { NativeBridge } from '../services/NativeBridge';
 import { FileService } from '../services/FileService';
+import { WindowService } from '../services/WindowService';
+import { ThemeService } from '../services/ThemeService';
 import { AppConfig } from '../model/Types';
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
@@ -32,6 +34,13 @@ export struct SettingsPage {
       await this.persist();
       promptAction.showToast({ message: '下载目录已更新' });
     }
+  }
+
+  setTheme(t: string): void {
+    if (!this.cfg) { return; }
+    this.cfg.theme = t;
+    ThemeService.apply(this.ctx(), t);
+    this.persist();
   }
 
   async logout(): Promise<void> {
@@ -66,8 +75,56 @@ export struct SettingsPage {
     Divider().color($r('app.color.divider')).margin({ left: 16, right: 16 })
   }
 
+  @Builder
+  themeSeg(label: string, value: string) {
+    Text(label)
+      .fontSize(13)
+      .fontWeight((this.cfg?.theme ?? 'system') === value ? FontWeight.Bold : FontWeight.Normal)
+      .fontColor((this.cfg?.theme ?? 'system') === value ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
+      .textAlign(TextAlign.Center).layoutWeight(1).height(30).borderRadius(8)
+      .backgroundColor((this.cfg?.theme ?? 'system') === value ? $r('app.color.brand') : Color.Transparent)
+      .onClick(() => { this.setTheme(value); })
+  }
+
+  @Builder
+  themeRow() {
+    Row() {
+      Column({ space: 3 }) {
+        Text('深浅模式').fontSize(15).fontColor($r('app.color.text_primary'))
+        Text('跟随系统或手动指定').fontSize(12).fontColor($r('app.color.text_secondary'))
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      Row({ space: 2 }) {
+        this.themeSeg('跟随系统', 'system')
+        this.themeSeg('浅色', 'light')
+        this.themeSeg('深色', 'dark')
+      }
+      .width(220).padding(3).borderRadius(10)
+      .backgroundColor($r('app.color.bg'))
+    }
+    .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+  }
+
+  @Builder
+  topBar() {
+    Row() {
+      Column({ space: 2 }) {
+        Text('设置').fontSize(19).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+        Text('下载偏好 · 账户 · 关于').fontSize(12).fontColor($r('app.color.text_secondary'))
+      }
+      .alignItems(HorizontalAlign.Start).layoutWeight(1).height('100%')
+      .justifyContent(FlexAlign.Center)
+      .onTouch((e: TouchEvent) => { WindowService.startDrag(e); })
+    }
+    .width('100%').height(56)
+    .padding({ left: 28, right: 28 + this.state.captionBtnWidth })
+    .backgroundColor($r('app.color.topbar_bg'))
+    .border({ width: { bottom: 1 }, color: $r('app.color.divider') })
+  }
+
   build() {
-    Scroll() {
+    Column() {
+      this.topBar()
+      Scroll() {
       Column() {
         // 账户
         this.groupTitle('账户')
@@ -137,6 +194,8 @@ export struct SettingsPage {
         // 通用
         this.groupTitle('通用')
         Column() {
+          this.themeRow()
+          this.divider()
           this.rowToggle('自动登录', this.cfg?.auto_login ?? true, (v: boolean) => {
             if (this.cfg) { this.cfg.auto_login = v; this.persist(); }
           })
@@ -157,11 +216,13 @@ export struct SettingsPage {
         Blank().height(24)
       }
       .width('100%').constraintSize({ maxWidth: 680 })
-      .padding({ left: 16, right: 16 })
+      .padding({ left: 16, right: 16, top: 8 })
+      }
+      .layoutWeight(1).width('100%')
+      .align(Alignment.Top)
+      .scrollBar(BarState.Off)
     }
     .width('100%').height('100%')
-    .align(Alignment.Top)
     .backgroundColor($r('app.color.bg'))
-    .scrollBar(BarState.Off)
   }
 }

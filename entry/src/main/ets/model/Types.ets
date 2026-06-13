@@ -64,6 +64,8 @@ export interface AppConfigData {
   auto_download: boolean;
   max_concurrent_tasks: number;
   auto_login: boolean;
+  /** 深浅色模式：'system' 跟随系统 | 'light' 浅色 | 'dark' 深色 */
+  theme: string;
 }
 
 /**
@@ -77,6 +79,7 @@ export class AppConfig {
   @Trace auto_download: boolean = true;
   @Trace max_concurrent_tasks: number = 3;
   @Trace auto_login: boolean = true;
+  @Trace theme: string = 'system';
 
   static create(savePath: string): AppConfig {
     const c = new AppConfig();
@@ -91,6 +94,7 @@ export class AppConfig {
     c.auto_download = o.auto_download ?? true;
     c.max_concurrent_tasks = o.max_concurrent_tasks ?? 3;
     c.auto_login = o.auto_login ?? true;
+    c.theme = o.theme && o.theme.length > 0 ? o.theme : 'system';
     return c;
   }
 
@@ -101,6 +105,7 @@ export class AppConfig {
       auto_download: this.auto_download,
       max_concurrent_tasks: this.max_concurrent_tasks,
       auto_login: this.auto_login,
+      theme: this.theme,
     };
   }
 }

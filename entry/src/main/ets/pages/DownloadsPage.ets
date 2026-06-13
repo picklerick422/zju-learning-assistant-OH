@@ -1,6 +1,8 @@
 import { AppState } from '../services/AppState';
 import { DownloadManager } from '../services/DownloadManager';
 import { FileService } from '../services/FileService';
+import { WindowService } from '../services/WindowService';
+import { EmptyState } from '../components/EmptyState';
 import { DownloadTask } from '../model/Types';
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
@@ -8,7 +10,8 @@ import { promptAction } from '@kit.ArkUI';
 @ComponentV2
 export struct DownloadsPage {
   @Local state: AppState = AppState.get();
-  @Local curTab: number = 0;
+  // 0 = 进行中, 1 = 已完成
+  @Local seg: number = 0;
 
   private ctx(): common.UIAbilityContext {
     return getContext(this) as common.UIAbilityContext;
@@ -16,6 +19,17 @@ export struct DownloadsPage {
 
   isActive(t: DownloadTask): boolean {
     return t.status === 'downloading' || t.status === 'pending';
+  }
+
+  get activeCount(): number {
+    return this.state.tasks.filter((t) => this.isActive(t)).length;
+  }
+  get doneCount(): number {
+    return this.state.tasks.filter((t) => !this.isActive(t)).length;
+  }
+  get shownTasks(): DownloadTask[] {
+    const wantActive = this.seg === 0;
+    return this.state.tasks.filter((t) => this.isActive(t) === wantActive);
   }
 
   async open(task: DownloadTask): Promise<void> {
@@ -26,12 +40,63 @@ export struct DownloadsPage {
     }
   }
 
+  // ---------- 顶栏：标题 + 分段切换 ----------
+  @Builder
+  segButton(label: string, count: number, i: number) {
+    Row({ space: 6 }) {
+      Text(label)
+        .fontSize(14)
+        .fontWeight(this.seg === i ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor(this.seg === i ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
+      Text(`${count}`)
+        .fontSize(12)
+        .fontColor(this.seg === i ? $r('app.color.on_brand') : $r('app.color.text_tertiary'))
+        .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+        .borderRadius(8)
+        .backgroundColor(this.seg === i ? '#33FFFFFF' : $r('app.color.bg'))
+    }
+    .height(32).padding({ left: 14, right: 12 })
+    .borderRadius(9)
+    .backgroundColor(this.seg === i ? $r('app.color.brand') : Color.Transparent)
+    .onClick(() => { this.seg = i; })
+  }
+
+  @Builder
+  topBar() {
+    Row() {
+      // 标题区兼作窗口拖拽热区（自定义标题栏）
+      Column({ space: 2 }) {
+        Text('下载管理')
+          .fontSize(19).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+        Text(`${this.activeCount} 个进行中 · ${this.doneCount} 个已完成`)
+          .fontSize(12).fontColor($r('app.color.text_secondary'))
+      }
+      .alignItems(HorizontalAlign.Start).layoutWeight(1).height('100%')
+      .justifyContent(FlexAlign.Center)
+      .onTouch((e: TouchEvent) => { WindowService.startDrag(e); })
+
+      // 分段控件
+      Row({ space: 4 }) {
+        this.segButton('进行中', this.activeCount, 0)
+        this.segButton('已完成', this.doneCount, 1)
+      }
+      .padding(4).borderRadius(12)
+      .backgroundColor($r('app.color.card'))
+      .border({ width: 1, color: $r('app.color.divider') })
+    }
+    .width('100%').height(56)
+    .padding({ left: 28, right: 28 + this.state.captionBtnWidth })
+    .backgroundColor($r('app.color.topbar_bg'))
+    .border({ width: { bottom: 1 }, color: $r('app.color.divider') })
+  }
+
+  // ---------- 任务卡 ----------
   @Builder
   statusPill(status: string) {
     Text(statusLabel(status))
-      .fontSize(11).fontColor(statusColor(status))
-      .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-      .borderRadius(6)
+      .fontSize(11).fontWeight(FontWeight.Medium).fontColor(statusColor(status))
+      .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+      .borderRadius(7)
       .backgroundColor(statusBg(status))
   }
 
@@ -39,7 +104,7 @@ export struct DownloadsPage {
   actionBtn(label: string, color: ResourceColor, onTap: () => void) {
     Button() { Text(label).fontSize(13).fontColor(color) }
       .backgroundColor(Color.Transparent)
-      .height(30).padding({ left: 10, right: 10 })
+      .height(30).padding({ left: 12, right: 12 })
       .borderRadius(8)
       .borderWidth(1).borderColor($r('app.color.divider'))
       .onClick(onTap)
@@ -47,32 +112,39 @@ export struct DownloadsPage {
 
   @Builder
   taskCard(task: DownloadTask) {
-    Column({ space: 8 }) {
-      Row({ space: 8 }) {
-        Text(task.fileName)
-          .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_primary'))
-          .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+    Column({ space: 10 }) {
+      Row({ space: 12 }) {
+        Text(extLabel(task.fileName))
+          .fontSize(11).fontWeight(FontWeight.Bold).fontColor($r('app.color.on_brand'))
+          .width(40).height(40).borderRadius(11)
+          .backgroundColor(extColor(task.fileName)).textAlign(TextAlign.Center)
+        Column({ space: 3 }) {
+          Text(task.fileName)
+            .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_primary'))
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(task.upload.course_name)
+            .fontSize(12).fontColor($r('app.color.text_tertiary'))
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         this.statusPill(task.status)
       }
       .width('100%')
 
-      Text(task.upload.course_name)
-        .fontSize(12).fontColor($r('app.color.text_tertiary'))
-        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%')
-
       if (this.isActive(task)) {
         Progress({ value: task.progressPercent, total: 100, type: ProgressType.Linear })
-          .color($r('app.color.brand')).width('100%')
+          .color($r('app.color.brand')).backgroundColor($r('app.color.bg')).width('100%')
         Row() {
           Text(`${formatSize(task.downloaded)} / ${formatSize(task.total)}`)
             .fontSize(11).fontColor($r('app.color.text_secondary'))
           Blank()
           Text(`${task.progressPercent}%`).fontSize(11).fontColor($r('app.color.brand'))
         }.width('100%')
+      } else if (task.status === 'failed' && task.msg.length > 0) {
+        Text(task.msg)
+          .fontSize(11).fontColor($r('app.color.danger'))
+          .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
       }
 
-      // 操作区
       Row({ space: 8 }) {
         Blank()
         if (this.isActive(task)) {
@@ -98,50 +170,36 @@ export struct DownloadsPage {
     .width('100%').padding(14)
     .borderRadius(14)
     .backgroundColor($r('app.color.card'))
-    .shadow({ radius: 8, color: '#0D000000', offsetY: 2 })
+    .border({ width: 1, color: $r('app.color.divider') })
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  taskList(active: boolean) {
-    if (this.state.tasks.filter((t) => this.isActive(t) === active).length === 0) {
-      Column({ space: 8 }) {
-        Text(active ? '⬇️' : '✅').fontSize(40)
-        Text(active ? '没有进行中的下载' : '还没有完成的下载')
-          .fontSize(14).fontColor($r('app.color.text_secondary'))
-      }
-      .width('100%').height('100%').justifyContent(FlexAlign.Center)
-    } else {
-      List({ space: 10 }) {
-        ForEach(
-          this.state.tasks.filter((t) => this.isActive(t) === active),
-          (task: DownloadTask) => {
-            ListItem() { this.taskCard(task) }
-          },
-          (task: DownloadTask) => task.id
-        )
-      }
-      .width('100%').height('100%').padding(16).scrollBar(BarState.Off)
+  emptyView() {
+    Column() {
+      EmptyState({
+        title: this.seg === 0 ? '没有进行中的下载' : '还没有完成的下载',
+        subtitle: this.seg === 0 ? '在「课程」里勾选课件即可开始下载' : '完成的文件会出现在这里'
+      })
     }
-  }
-
-  @Builder
-  subBar(title: string, on: boolean) {
-    Text(title)
-      .fontSize(15).fontWeight(on ? FontWeight.Bold : FontWeight.Normal)
-      .fontColor(on ? $r('app.color.brand') : $r('app.color.text_secondary'))
-      .height('100%').textAlign(TextAlign.Center)
+    .width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
   }
 
   build() {
     Column() {
-      Tabs({ index: this.curTab }) {
-        TabContent() { this.taskList(true) }.tabBar(this.subBar('进行中', this.curTab === 0))
-        TabContent() { this.taskList(false) }.tabBar(this.subBar('已完成', this.curTab === 1))
+      this.topBar()
+      if (this.shownTasks.length === 0) {
+        this.emptyView()
+      } else {
+        List({ space: 10 }) {
+          ForEach(this.shownTasks, (task: DownloadTask) => {
+            ListItem() { this.taskCard(task) }
+          }, (task: DownloadTask) => task.id)
+        }
+        .layoutWeight(1).width('100%')
+        .padding({ left: 28, right: 28, top: 16, bottom: 20 })
+        .scrollBar(BarState.Off)
       }
-      .barWidth('60%').barHeight(44)
-      .onChange((i: number) => { this.curTab = i; })
-      .width('100%').height('100%')
     }
     .width('100%').height('100%')
     .backgroundColor($r('app.color.bg'))
@@ -162,9 +220,9 @@ function statusColor(s: string): ResourceColor {
   return $r('app.color.text_secondary');
 }
 function statusBg(s: string): ResourceColor {
-  if (s === 'done') return '#1A16A34A';
-  if (s === 'failed') return '#1AE5484D';
-  if (s === 'downloading') return '#1A2667D6';
+  if (s === 'done') return '#1A2E7D55';
+  if (s === 'failed') return '#1AC2402B';
+  if (s === 'downloading') return '#1A0E4C92';
   return '#14808590';
 }
 function formatSize(bytes: number): string {
@@ -174,4 +232,22 @@ function formatSize(bytes: number): string {
   let v = bytes;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
   return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+function extOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+function extLabel(name: string): string {
+  const e = extOf(name);
+  return e.length > 0 ? e.slice(0, 4).toUpperCase() : 'FILE';
+}
+function extColor(name: string): ResourceColor {
+  const e = extOf(name);
+  if (e === 'pdf') return '#E5484D';
+  if (e === 'doc' || e === 'docx') return '#2667D6';
+  if (e === 'ppt' || e === 'pptx') return '#D98A00';
+  if (e === 'xls' || e === 'xlsx') return '#16A34A';
+  if (e === 'zip' || e === 'rar' || e === '7z') return '#8957E5';
+  if (e === 'mp4' || e === 'avi' || e === 'mov') return '#0E7490';
+  return '#80858F';
 }

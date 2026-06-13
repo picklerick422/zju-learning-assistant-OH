@@ -1,6 +1,7 @@
 import { AppState } from '../services/AppState';
 import { NativeBridge } from '../services/NativeBridge';
 import { CredentialService } from '../services/CredentialService';
+import { WindowService } from '../services/WindowService';
 import { promptAction } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -49,7 +50,12 @@ export struct LoginPage {
   }
 
   build() {
-    Stack() {
+    Column() {
+      // 顶部窗口拖拽热区（系统标题栏已隐藏）
+      Row().width('100%').height(40)
+        .onTouch((e: TouchEvent) => { WindowService.startDrag(e); })
+
+      Stack() {
       Column({ space: 18 }) {
         // 品牌标识
         Column() {
@@ -124,9 +130,11 @@ export struct LoginPage {
       .borderRadius(24)
       .backgroundColor($r('app.color.card'))
       .shadow({ radius: 24, color: '#14000000', offsetY: 8 })
+      }
+      .width('100%').layoutWeight(1)
+      .padding({ left: 24, right: 24 })
     }
     .width('100%').height('100%')
-    .padding({ left: 24, right: 24 })
     .backgroundColor($r('app.color.bg'))
   }
 }

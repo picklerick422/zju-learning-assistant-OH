@@ -21,6 +21,9 @@ export class AppState {
   @Trace config: AppConfig | null = null;
   /** 所有下载任务（进行中 + 已完成），UI 按 status 分 tab 展示。 */
   @Trace tasks: DownloadTask[] = [];
+  /** 自定义标题栏：右上角三键区宽度(vp)，各页顶栏据此在右侧避让。见 WindowService。 */
+  @Trace captionBtnWidth: number = 0;
+  @Trace captionBtnHeight: number = 0;
 
   findTask(id: string): DownloadTask | undefined {
     return this.tasks.find((t) => t.id === id);
