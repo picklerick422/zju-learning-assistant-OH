@@ -2,8 +2,12 @@ import { AppState } from '../services/AppState';
 import { NativeBridge } from '../services/NativeBridge';
 import { DownloadManager } from '../services/DownloadManager';
 import { WindowService } from '../services/WindowService';
+import { FileService } from '../services/FileService';
+import { ExportService } from '../services/ExportService';
+import { SettingsService } from '../services/SettingsService';
 import { EmptyState } from '../components/EmptyState';
 import { Course, Upload } from '../model/Types';
+import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -24,8 +28,24 @@ export struct HomePage {
   @Local shown: boolean = false;
 
   aboutToAppear(): void {
+    this.ensureSaveDir();
     if (this.state.courses.length === 0) {
       this.loadCourses();
+    }
+  }
+
+  private ctx(): common.UIAbilityContext {
+    return getContext(this) as common.UIAbilityContext;
+  }
+
+  /** 下载一律落到沙箱（永不 EPERM）；用户可见目录由 ExportService 在完成后导出。 */
+  private async ensureSaveDir(): Promise<void> {
+    const cfg = this.state.config;
+    if (!cfg) { return; }
+    const dir = FileService.sandboxDownloadDir(this.ctx());
+    if (dir !== cfg.save_path) {
+      cfg.save_path = dir;
+      await SettingsService.save(cfg);
     }
   }
 
@@ -94,9 +114,30 @@ export struct HomePage {
       promptAction.showToast({ message: '请先选择课件' });
       return;
     }
+    // 下载一律落沙箱：拼好该课程的沙箱目录，作为各文件的写入位置。
+    const sandboxBase = FileService.sandboxDownloadDir(this.ctx());
+    if (sandboxBase !== cfg.save_path) {
+      cfg.save_path = sandboxBase;
+      await SettingsService.save(cfg);
+    }
+    const courseDirName = this.selectedCourse ? this.selectedCourse.name.replace(/\//g, '-') : '';
+    const sandboxCourseDir = `${sandboxBase}/${courseDirName}`;
+    for (const u of picked) {
+      u.path = sandboxCourseDir;
+    }
+
     promptAction.showToast({ message: `已加入下载：${picked.length} 个文件` });
-    DownloadManager.enqueue(picked, true, cfg.max_concurrent_tasks);
+    await DownloadManager.enqueue(picked, true, cfg.max_concurrent_tasks);
     this.toggleAll(false);
+
+    // 下载完成后，把这门课的目录导出到用户可见位置（所选文件夹 / 默认「下载」）。
+    if (courseDirName.length > 0) {
+      const display = await ExportService.exportCourse(
+        this.ctx(), sandboxCourseDir, courseDirName, cfg.export_uri);
+      promptAction.showToast({
+        message: display ? `已保存到：${display}` : '已下载到应用目录（未导出到所选文件夹）',
+      });
+    }
   }
 
   // ---------- 左侧课程栏 ----------

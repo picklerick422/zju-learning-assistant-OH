@@ -8,6 +8,7 @@
 
 import { NativeBridge } from './NativeBridge';
 import { AppState } from './AppState';
+import { DownloadHistoryService } from './DownloadHistoryService';
 import { DownloadTask, Upload, Progress } from '../model/Types';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
@@ -24,7 +25,11 @@ export class DownloadManager {
       const task = new DownloadTask(id, u);
       return task;
     });
-    state.tasks.push(...newTasks);
+    // 去重后整体重赋值：移除同 id 的旧任务（含历史里的已完成记录），避免重复计数/重复展示。
+    const ids = new Set<string>(newTasks.map((t) => t.id));
+    const remaining = state.tasks.filter((t) => !ids.has(t.id));
+    state.tasks = remaining.concat(newTasks);
+    state.recount();
 
     const limit = Math.max(1, maxConcurrent);
     let cursor = 0;
@@ -45,7 +50,9 @@ export class DownloadManager {
   }
 
   private static async runOne(task: DownloadTask, syncUpload: boolean): Promise<void> {
+    const state = AppState.get();
     task.status = 'downloading';
+    state.recount();
     try {
       await NativeBridge.startDownloadUpload(task.id, task.upload, syncUpload, (p: Progress) => {
         task.status = p.status;
@@ -53,6 +60,7 @@ export class DownloadManager {
         task.downloaded = p.downloaded_size;
         task.total = p.total_size || task.total;
         task.msg = p.msg;
+        state.recount();
       });
       // 若回调未把状态推到终态，兜底置 done
       if (task.status === 'downloading') {
@@ -63,6 +71,9 @@ export class DownloadManager {
       task.msg = String(e);
       hilog.error(DOMAIN, TAG, 'download failed %{public}s: %{public}s', task.id, String(e));
     }
+    state.recount();
+    // 落盘历史（终态：done/failed），下载页重启后仍可见。
+    await DownloadHistoryService.record(task);
   }
 
   static cancel(id: string): void {

@@ -22,12 +22,8 @@ export struct DownloadsPage {
     return t.status === 'downloading' || t.status === 'pending';
   }
 
-  get activeCount(): number {
-    return this.state.tasks.filter((t) => this.isActive(t)).length;
-  }
-  get doneCount(): number {
-    return this.state.tasks.filter((t) => !this.isActive(t)).length;
-  }
+  // 计数读 AppState 上的原始 @Trace（state.activeCount / state.doneCount，由 recount() 维护）。
+  // 这些原始数值在顶栏被读取 → 状态一变就触发本组件重渲染 → 下面的 shownTasks 也随之重算。
   get shownTasks(): DownloadTask[] {
     const wantActive = this.seg === 0;
     return this.state.tasks.filter((t) => this.isActive(t) === wantActive);
@@ -43,13 +39,14 @@ export struct DownloadsPage {
 
   // ---------- 顶栏：标题 + 分段切换 ----------
   @Builder
-  segButton(label: string, count: number, i: number) {
+  segButton(label: string, i: number) {
+    // 计数直接在本 @Builder 内读 state 的原始 @Trace（不走传值参数，避免 @Builder 参数陈旧）。
     Row({ space: 6 }) {
       Text(label)
         .fontSize(14)
         .fontWeight(this.seg === i ? FontWeight.Bold : FontWeight.Medium)
         .fontColor(this.seg === i ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
-      Text(`${count}`)
+      Text(`${i === 0 ? this.state.activeCount : this.state.doneCount}`)
         .fontSize(12)
         .fontColor(this.seg === i ? $r('app.color.on_brand') : $r('app.color.text_tertiary'))
         .padding({ left: 6, right: 6, top: 1, bottom: 1 })
@@ -70,7 +67,7 @@ export struct DownloadsPage {
       Column({ space: 2 }) {
         Text('下载管理')
           .fontSize(19).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-        Text(`${this.activeCount} 个进行中 · ${this.doneCount} 个已完成`)
+        Text(`${this.state.activeCount} 个进行中 · ${this.state.doneCount} 个已完成`)
           .fontSize(12).fontColor($r('app.color.text_secondary'))
       }
       .alignItems(HorizontalAlign.Start).layoutWeight(1).height('100%')
@@ -79,8 +76,8 @@ export struct DownloadsPage {
 
       // 分段控件
       Row({ space: 4 }) {
-        this.segButton('进行中', this.activeCount, 0)
-        this.segButton('已完成', this.doneCount, 1)
+        this.segButton('进行中', 0)
+        this.segButton('已完成', 1)
       }
       .padding(4).borderRadius(12)
       .backgroundColor($r('app.color.card'))

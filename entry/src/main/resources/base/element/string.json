@@ -1,6 +1,7 @@
 {
   "string": [
     { "name": "module_desc", "value": "ZJU Learning Assistant entry module" },
-    { "name": "ability_desc", "value": "ZJU Learning Assistant" }
+    { "name": "ability_desc", "value": "ZJU Learning Assistant" },
+    { "name": "perm_download_reason", "value": "用于把课件下载并保存到系统「下载」文件夹" }
   ]
 }

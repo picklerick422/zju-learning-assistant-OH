@@ -2,11 +2,12 @@ import { AppState } from '../services/AppState';
 import { SettingsService } from '../services/SettingsService';
 import { CredentialService } from '../services/CredentialService';
 import { NativeBridge } from '../services/NativeBridge';
-import { FileService } from '../services/FileService';
+import { ExportService } from '../services/ExportService';
 import { WindowService } from '../services/WindowService';
 import { ThemeService } from '../services/ThemeService';
 import { AppConfig } from '../model/Types';
 import { common } from '@kit.AbilityKit';
+import { fileUri } from '@kit.CoreFileKit';
 import { promptAction } from '@kit.ArkUI';
 
 @ComponentV2
@@ -28,13 +29,31 @@ export struct SettingsPage {
     }
   }
 
-  async pickFolder(): Promise<void> {
-    const path = await FileService.pickDownloadFolder(this.ctx());
-    if (path && this.cfg) {
-      this.cfg.save_path = path;
-      await this.persist();
-      promptAction.showToast({ message: '下载目录已更新' });
+  /** 当前导出目标的展示文案。 */
+  exportTargetLabel(): string {
+    const uri = this.cfg?.export_uri ?? '';
+    if (uri.length > 0) {
+      return new fileUri.FileUri(uri).path;
     }
+    return '系统「下载」/ 浙大学习助手';
+  }
+
+  /** 选择任意导出文件夹，并持久化授权。 */
+  async chooseExportFolder(): Promise<void> {
+    if (!this.cfg) { return; }
+    const uri = await ExportService.pickExportFolder(this.ctx());
+    if (!uri) { return; }
+    this.cfg.export_uri = uri;
+    await this.persist();
+    promptAction.showToast({ message: '导出文件夹已设置' });
+  }
+
+  /** 恢复默认：导出到系统「下载」目录。 */
+  async useDefaultExport(): Promise<void> {
+    if (!this.cfg) { return; }
+    this.cfg.export_uri = '';
+    await this.persist();
+    promptAction.showToast({ message: '已恢复默认「下载」目录' });
   }
 
   setTheme(t: string): void {
@@ -156,15 +175,26 @@ export struct SettingsPage {
         Column() {
           Row() {
             Column({ space: 3 }) {
-              Text('下载目录').fontSize(15).fontColor($r('app.color.text_primary'))
-              Text(this.cfg?.save_path ?? '')
+              Text('保存位置').fontSize(15).fontColor($r('app.color.text_primary'))
+              Text(this.exportTargetLabel())
                 .fontSize(12).fontColor($r('app.color.text_secondary'))
                 .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text('下载完成后导出到此目录；不选则用系统「下载」文件夹')
+                .fontSize(11).fontColor($r('app.color.text_tertiary'))
             }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-            Button() { Text('更改').fontSize(13).fontColor($r('app.color.brand')) }
-              .backgroundColor($r('app.color.brand_soft')).height(34).borderRadius(8)
-              .padding({ left: 14, right: 14 }).margin({ left: 8 })
-              .onClick(() => { this.pickFolder(); })
+            Column({ space: 6 }) {
+              Button() { Text('选择文件夹').fontSize(13).fontColor($r('app.color.brand')) }
+                .backgroundColor($r('app.color.brand_soft')).height(34).borderRadius(8)
+                .padding({ left: 14, right: 14 })
+                .onClick(() => { this.chooseExportFolder(); })
+              if ((this.cfg?.export_uri ?? '').length > 0) {
+                Button() { Text('用默认').fontSize(13).fontColor($r('app.color.text_secondary')) }
+                  .backgroundColor(Color.Transparent).height(30).borderRadius(8)
+                  .borderWidth(1).borderColor($r('app.color.divider'))
+                  .padding({ left: 14, right: 14 })
+                  .onClick(() => { this.useDefaultExport(); })
+              }
+            }.margin({ left: 8 })
           }
           .width('100%').padding({ left: 16, right: 16, top: 14, bottom: 14 })
 
@@ -207,7 +237,7 @@ export struct SettingsPage {
         // 关于
         this.groupTitle('关于')
         Column({ space: 6 }) {
-          Text('浙大学习助手 · v0.1.0').fontSize(14).fontColor($r('app.color.text_primary'))
+          Text('浙大学习助手 · v0.1.1').fontSize(14).fontColor($r('app.color.text_primary'))
           Text('移植自 PeiPei233/zju-learning-assistant (MIT)')
             .fontSize(12).fontColor($r('app.color.text_secondary'))
           Text('仅使用本人凭据 · 本地运行').fontSize(12).fontColor($r('app.color.text_tertiary'))

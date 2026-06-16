@@ -32,6 +32,21 @@
       {
         // 访问浙大服务器：必需
         "name": "ohos.permission.INTERNET"
+      },
+      {
+        // 把课件下载到系统「下载」公共目录：user_grant，运行时弹窗授权。
+        // 仅 PC/2in1 支持；属受限权限(ACL)，签名 Profile 需放行（DevEco 自动签名通常会自动带上）。
+        "name": "ohos.permission.READ_WRITE_DOWNLOAD_DIRECTORY",
+        "reason": "$string:perm_download_reason",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        // 持久化用户选定的导出目录授权（fileShare.persistPermission/activatePermission）。
+        // system_grant：声明即生效，无弹窗。API12+ normal 级，普通应用可直接声明。
+        "name": "ohos.permission.FILE_ACCESS_PERSIST"
       }
       // 凭据用 Asset Store Kit（@kit.AssetStoreKit），普通存取无需额外权限；
       // 仅当设置 Tag.IS_PERSISTENT 时才需 ohos.permission.STORE_PERSISTENT_DATA（本项目不设置）。

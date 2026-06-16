@@ -32,6 +32,11 @@ Thumbs.db
 *.log
 zju-learning-assistant.log
 
+# stray npm artifacts (project uses oh-package.json5, not npm)
+/node_modules/
+/package.json
+/package-lock.json
+
 # secrets — never commit signing material or test credentials
 .env
 keystore/

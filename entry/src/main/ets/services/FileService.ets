@@ -1,14 +1,16 @@
 /**
- * FileService —— 鸿蒙文件相关能力：选下载目录、打开文件、复制路径。
+ * FileService —— 鸿蒙文件相关能力：沙箱下载目录、打开文件、复制路径。
  *
  * 文档依据：
- *  - @ohos.file.picker：DocumentViewPicker(ctx).select({ selectMode: FOLDER }) -> Array<uri>
- *  - @ohos.file.fileuri：new fileUri.FileUri(uri).path 把 uri 转沙箱/文件路径；getUriFromPath 反向
+ *  - @ohos.file.fileuri：getUriFromPath 把沙箱路径转 uri（打开文件用）
  *  - startAbility + 隐式 want action 'ohos.want.action.viewData' 用默认应用打开文件
  *  - @ohos.pasteboard：复制文本兜底
+ *
+ * 下载落地策略：Rust 一律下载到应用沙箱（永不 EPERM）；用户可见目录由 ExportService
+ * 在下载完成后用 fs.copy 导出。历史坑：早先把 picker 选的真实路径交给 Rust 裸写，
+ * 公共目录无权限 → Rust std::fs 报 EPERM(os error 1)，已废弃该做法。
  */
 
-import { picker } from '@kit.CoreFileKit';
 import { fileUri } from '@kit.CoreFileKit';
 import { common, Want, wantConstant } from '@kit.AbilityKit';
 import { pasteboard, BusinessError } from '@kit.BasicServicesKit';
@@ -18,25 +20,9 @@ const DOMAIN = 0xD001;
 const TAG = 'ZLA';
 
 export class FileService {
-  /** 让用户选一个下载目录，返回可写的文件路径；取消返回 null。 */
-  static async pickDownloadFolder(context: common.UIAbilityContext): Promise<string | null> {
-    try {
-      const options = new picker.DocumentSelectOptions();
-      options.selectMode = picker.DocumentSelectMode.FOLDER;
-      options.maxSelectNumber = 1;
-      const documentPicker = new picker.DocumentViewPicker(context);
-      const uris: Array<string> = await documentPicker.select(options);
-      if (!uris || uris.length === 0) {
-        return null;
-      }
-      const path = new fileUri.FileUri(uris[0]).path;
-      hilog.info(DOMAIN, TAG, 'picked folder uri=%{public}s path=%{public}s', uris[0], path);
-      return path;
-    } catch (err) {
-      const e = err as BusinessError;
-      hilog.error(DOMAIN, TAG, 'pickDownloadFolder failed: %{public}d %{public}s', e.code, e.message);
-      return null;
-    }
+  /** Rust 下载落地的沙箱目录（永远可写、无需权限）。 */
+  static sandboxDownloadDir(context: common.UIAbilityContext): string {
+    return `${context.filesDir}/downloads`;
   }
 
   /** 用默认应用打开一个文件。带上 MIME type，否则部分应用（如 WPS）只会打开主页不加载文件。 */

@@ -66,6 +66,8 @@ export interface AppConfigData {
   auto_login: boolean;
   /** 深浅色模式：'system' 跟随系统 | 'light' 浅色 | 'dark' 深色 */
   theme: string;
+  /** 用户选定的导出目录 URI（fileShare 持久化授权）；空串=用默认「下载」目录。 */
+  export_uri: string;
 }
 
 /**
@@ -80,6 +82,7 @@ export class AppConfig {
   @Trace max_concurrent_tasks: number = 3;
   @Trace auto_login: boolean = true;
   @Trace theme: string = 'system';
+  @Trace export_uri: string = '';
 
   static create(savePath: string): AppConfig {
     const c = new AppConfig();
@@ -95,6 +98,7 @@ export class AppConfig {
     c.max_concurrent_tasks = o.max_concurrent_tasks ?? 3;
     c.auto_login = o.auto_login ?? true;
     c.theme = o.theme && o.theme.length > 0 ? o.theme : 'system';
+    c.export_uri = o.export_uri ?? '';
     return c;
   }
 
@@ -106,6 +110,7 @@ export class AppConfig {
       max_concurrent_tasks: this.max_concurrent_tasks,
       auto_login: this.auto_login,
       theme: this.theme,
+      export_uri: this.export_uri,
     };
   }
 }
